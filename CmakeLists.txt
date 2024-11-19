@@ -1,0 +1,25 @@
+cmake_minimum_required(VERSION 3.10)
+
+# Project name
+project(DroneSwarm)
+
+# Set the executable target
+set(SRC main.c) # Replace with your source files
+set(TARGET main)
+
+# Specify Raylib paths
+set(RAYLIB_INCLUDE_DIR "C:/raylib/include")
+set(RAYLIB_LIB_DIR "C:/raylib/lib")
+
+# Add the Raylib include directory
+include_directories(${RAYLIB_INCLUDE_DIR})
+
+# Link the Raylib library and dependencies
+link_directories(${RAYLIB_LIB_DIR})
+set(LINK_LIBS raylib opengl32 gdi32 winmm)
+
+# Create the executable target
+add_executable(${TARGET} ${SRC})
+
+# Link the libraries
+target_link_libraries(${TARGET} ${LINK_LIBS})
