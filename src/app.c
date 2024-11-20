@@ -11,6 +11,7 @@ Drone* drone_create(Vector2 pPosition)
     }
 
     tmp->id = 0;
+    tmp->speed = DRONE_SPEED;
     tmp->size.x = DRONE_SIZE;
     tmp->size.y = DRONE_SIZE;
     tmp->pos.x = pPosition.x;
@@ -48,6 +49,8 @@ Swarm* swarm_create(int pSize)
         }
     }
 
+    head->swarmSize = pSize;
+
     return head;
 }
 
@@ -63,6 +66,82 @@ void swarm_free(Swarm* head)
 
         current = next;
     }
+}
+
+void swarm_set_target(Swarm* pSwarm, Vector2 pTarget)
+{
+    if (pSwarm == NULL)
+    {
+        fprintf(stderr, "[SWARM] - Failed to access swarm for target\n.");
+    }
+    else 
+    {
+        pSwarm->target.x = pTarget.x;
+        pSwarm->target.y = pTarget.y;
+    }        
+}
+
+void swarm_update_drone_pos(Swarm* pSwarm)
+{
+    Swarm* head = pSwarm;
+    Vector2 target = pSwarm->target;
+    int droneIndex = 0;
+
+    if (head == NULL)
+    {
+        fprintf(stderr, "[SWARM] - Failed to update drone position.\n");
+    }
+    else 
+    {
+        while (head != NULL)
+        {
+            Drone* cd = head->drone; // current drone
+
+            Vector2 targetFormationPos;
+
+            if (pSwarm->form == eCircular)
+            {
+                targetFormationPos = calculate_drone_position(droneIndex, swarm_get_size(pSwarm));
+            }
+            else
+            {
+                targetFormationPos = calculate_drone_position_grid(droneIndex, swarm_get_size(pSwarm));
+            }
+
+            targetFormationPos.x += target.x;
+            targetFormationPos.y += target.y;
+
+            if (cd->pos.x != targetFormationPos.x || cd->pos.y != targetFormationPos.y) // Check if not at target
+            {
+                // Calculate direction vector
+                float dx = targetFormationPos.x - cd->pos.x;
+                float dy = targetFormationPos.y - cd->pos.y;
+
+                // Calculate distance to target
+                float distance = sqrtf(dx * dx + dy * dy);
+
+                if (distance > cd->speed) // Only move if distance is greater than speed
+                {
+                    // Normalize direction vector and scale by speed
+                    cd->pos.x += (dx / distance) * cd->speed;
+                    cd->pos.y += (dy / distance) * cd->speed;
+                }
+            }
+
+            droneIndex++;
+            head = head->next;
+        }
+    }
+}
+
+void swarm_set_formation(Swarm* pSwarm, SwarmForm pForm)
+{
+    pSwarm->form = pForm;
+}
+
+int swarm_get_size(Swarm* pSwarm)
+{
+    return pSwarm->swarmSize;
 }
 
 Vector2 calculate_drone_position(int pIndex, int pTotalDrones)
@@ -116,6 +195,8 @@ int app_init()
     app->swarm = swarm_create(4);
     app->iter = app->swarm;
 
+    swarm_set_target(app->swarm, (Vector2){SCREEN_W_C, SCREEN_H_C});
+
     return 1;
 }
 
@@ -124,7 +205,21 @@ void app_run()
     while (!WindowShouldClose())
     {
         // UPDATE
+       if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+       {
+            swarm_set_target(app->swarm, GetMousePosition());
+       } 
 
+       if (IsKeyPressed(KEY_Q))
+       {
+            swarm_set_formation(app->swarm, eCircular);
+       }
+       if (IsKeyPressed(KEY_W))
+       {
+            swarm_set_formation(app->swarm, eGrid);
+       }
+
+       swarm_update_drone_pos(app->swarm);
 
         // DRAW
         BeginDrawing();
@@ -139,9 +234,10 @@ void app_run()
         
             DrawFPS(10, 10);
 
-
-
             //DrawText("Drone Swarm", 190, 200, 20, LIGHTGRAY);
+            DrawText(TextFormat("Swarm target position: [%.2f, %.2f]", app->swarm->target.x, app->swarm->target.y), 10, 40, 20, LIGHTGRAY);
+            DrawText(TextFormat("Swarm formation: [%s]", app->swarm->form == eCircular ? "Circular" : "Grid"), 10, 80, 20, LIGHTGRAY);
+
         EndDrawing();
 
         app->iter = app->swarm;

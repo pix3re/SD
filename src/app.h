@@ -14,16 +14,32 @@
 #define DRONE_SIZE 16
 #define DRONE_POS_OFFSET 16
 #define DRONE_RADIUS 64
+#define DRONE_SPEED 1
 
 typedef struct Drone {
     int id;
+
+    float speed;
+
     Vector2 size;
     Vector2 pos;
 } Drone;
 
+typedef enum SwarmForm {
+    eCircular,
+    eGrid
+} SwarmForm;
+
+
+// move drone linked list outside from Swarm struct
 typedef struct Swarm {
     Drone* drone;
     struct Swarm* next;
+
+    int swarmSize;
+
+    Vector2 target;
+    SwarmForm form : eGrid;
 } Swarm;
 
 typedef struct App {
@@ -37,6 +53,12 @@ App* app;
 
 Swarm*  swarm_create(int pSize); // create pSize swarm
 void    swarm_free(Swarm* head); // cleanup linked list
+
+void    swarm_set_target(Swarm* pSwarm, Vector2 pTarget);
+void    swarm_update_drone_pos(Swarm* pSwarm); // updates drone position to swarm target
+void    swarm_set_formation(Swarm* pSwarm, SwarmForm pForm);
+
+int     swarm_get_size(Swarm* pSwarm); // total count of drones
 
 Drone*  drone_create(Vector2 pPosition); // pX, pY starting position. Function adds offset
 
