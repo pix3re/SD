@@ -22,8 +22,14 @@ if (NOT raylib_FOUND) # If there's none, fetch and build raylib
   endif()
 endif()
 
-# Our Project
+# Project
+include_directories(src) #internal src file
 
-add_executable(${PROJECT_NAME} main.c)
+file(GLOB SRC_FILES src/*.c)
+
+set(SRC main.c ${SRC_FILES})
+
+add_executable(${PROJECT_NAME} ${SRC})
+
 #set(raylib_VERBOSE 1)
 target_link_libraries(${PROJECT_NAME} raylib)
