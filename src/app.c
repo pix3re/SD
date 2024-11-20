@@ -144,6 +144,40 @@ int swarm_get_size(Swarm* pSwarm)
     return pSwarm->swarmSize;
 }
 
+void swarm_drone_push(Swarm* pSwarm)
+{
+    Swarm* head = pSwarm;
+    Swarm* current = NULL;
+
+    while (head != NULL)
+    {
+        if (head->next == NULL)
+        {
+            current = malloc(sizeof(Swarm));
+
+            if (current == NULL)
+            {
+                fprintf(stderr, "[SWARM] - Failed to push new drone.\n");
+            }
+
+            current->drone = drone_create((Vector2){SCREEN_W_C, SCREEN_H_C}); 
+            current->next = NULL;
+
+            head->next = current;
+            pSwarm->swarmSize++;
+        
+            break;
+        }
+
+        head = head->next;
+    }
+}
+
+void swarm_drone_pop(Swarm* pSwarm)
+{
+
+}
+
 Vector2 calculate_drone_position(int pIndex, int pTotalDrones)
 {
     // Calculate the angle for this drone
@@ -218,6 +252,10 @@ void app_run()
        {
             swarm_set_formation(app->swarm, eGrid);
        }
+       if (IsKeyPressed(KEY_A))
+       {
+            swarm_drone_push(app->swarm);
+       }
 
        swarm_update_drone_pos(app->swarm);
 
@@ -237,6 +275,7 @@ void app_run()
             //DrawText("Drone Swarm", 190, 200, 20, LIGHTGRAY);
             DrawText(TextFormat("Swarm target position: [%.2f, %.2f]", app->swarm->target.x, app->swarm->target.y), 10, 40, 20, LIGHTGRAY);
             DrawText(TextFormat("Swarm formation: [%s]", app->swarm->form == eCircular ? "Circular" : "Grid"), 10, 80, 20, LIGHTGRAY);
+            DrawText(TextFormat("Swarm size: [%i]", swarm_get_size(app->swarm)), 10, 120, 20, LIGHTGRAY);
 
         EndDrawing();
 

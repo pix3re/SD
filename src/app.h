@@ -60,6 +60,9 @@ void    swarm_set_formation(Swarm* pSwarm, SwarmForm pForm);
 
 int     swarm_get_size(Swarm* pSwarm); // total count of drones
 
+void    swarm_drone_push(Swarm* pSwarm); // add drone to the tail
+void    swarm_drone_pop(Swarm* pSwarm); // remove last drone from tail
+
 Drone*  drone_create(Vector2 pPosition); // pX, pY starting position. Function adds offset
 
 // utils
