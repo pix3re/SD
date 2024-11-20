@@ -23,6 +23,8 @@ typedef struct Drone {
 
     Vector2 size;
     Vector2 pos;
+
+    int selected;
 } Drone;
 
 typedef enum SwarmForm {
@@ -64,6 +66,8 @@ void    swarm_drone_push(Swarm* pSwarm); // add drone to the tail
 void    swarm_drone_pop(Swarm* pSwarm); // remove last drone from tail
 
 Drone*  drone_create(Vector2 pPosition); // pX, pY starting position. Function adds offset
+void    drone_info_box(Swarm* pSwarm); // display selected drone info
+void    drone_select(Swarm* pSwarm); // mark drone as selected
 
 // utils
 Vector2 calculate_drone_position(int pIndex, int pTotalDrones); // circle center

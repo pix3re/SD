@@ -20,6 +20,49 @@ Drone* drone_create(Vector2 pPosition)
     return tmp;
 }
 
+void drone_select(Swarm* pSwarm)
+{
+    Swarm* head = pSwarm;
+    Vector2 mousePos = GetMousePosition();
+
+    while (head != NULL)
+    {
+        Drone* cd = head->drone;
+
+        if (cd->pos.x < mousePos.x && cd->pos.x + cd->size.x > mousePos.x && 
+            cd->pos.y < mousePos.y && cd->pos.y + cd->size.y > mousePos.y)
+        {
+            cd->selected = 1;
+        }
+        else
+        {
+            cd->selected = 0;
+        }
+
+        head = head->next;
+    }
+}
+
+void drone_info_box(Swarm* pSwarm)
+{
+    Swarm* head = pSwarm;
+
+    while (head != NULL)
+    {
+        Drone* cd = head->drone;
+
+        if (cd->selected)
+        {
+            DrawRectangleV((Vector2){10, 140}, (Vector2){200, 60}, GRAY);
+            DrawText(TextFormat("Drone id: [%i]", cd->id), 15, 150, 10, LIGHTGRAY);
+            DrawText(TextFormat("Drone position: [%.2f, %.2f]", cd->pos.x, cd->pos.y), 15, 160, 10, LIGHTGRAY);
+            DrawText(TextFormat("Drone speed: [%i]", cd->speed), 15, 170, 10, LIGHTGRAY);
+        }
+
+        head = head->next;
+    }
+}
+
 Swarm* swarm_create(int pSize)
 {
     Swarm* head = NULL;
@@ -83,56 +126,74 @@ void swarm_set_target(Swarm* pSwarm, Vector2 pTarget)
 
 void swarm_update_drone_pos(Swarm* pSwarm)
 {
+    if (pSwarm == NULL)
+    {
+        fprintf(stderr, "[SWARM] - Invalid swarm pointer.\n");
+        return;
+    }
+
     Swarm* head = pSwarm;
-    Vector2 target = pSwarm->target;
+    Vector2 target = pSwarm->target; // Center of the formation
     int droneIndex = 0;
 
-    if (head == NULL)
+    while (head != NULL)
     {
-        fprintf(stderr, "[SWARM] - Failed to update drone position.\n");
-    }
-    else 
-    {
-        while (head != NULL)
+        Drone* cd = head->drone; // Current drone
+
+        if (cd == NULL)
         {
-            Drone* cd = head->drone; // current drone
+            fprintf(stderr, "[SWARM] - Found a node with no drone.\n");
+            head = head->next;
+            droneIndex++;
+            continue;
+        }
 
-            Vector2 targetFormationPos;
+        // Calculate target position in the formation
+        Vector2 targetFormationPos;
 
-            if (pSwarm->form == eCircular)
+        if (pSwarm->form == eCircular)
+        {
+            targetFormationPos = calculate_drone_position(droneIndex, swarm_get_size(pSwarm));
+        }
+        else
+        {
+            targetFormationPos = calculate_drone_position_grid(droneIndex, swarm_get_size(pSwarm));
+        }
+
+        // Offset formation position to align with the swarm's target center
+        targetFormationPos.x += target.x - SCREEN_W_C;
+        targetFormationPos.y += target.y - SCREEN_H_C;
+
+        // Check if the drone is not yet at its target position
+        if (fabs(cd->pos.x - targetFormationPos.x) > 0.01f || 
+            fabs(cd->pos.y - targetFormationPos.y) > 0.01f) // Small tolerance for floating-point inaccuracies
+        {
+            // Calculate direction vector
+            float dx = targetFormationPos.x - cd->pos.x;
+            float dy = targetFormationPos.y - cd->pos.y;
+
+            // Calculate distance to target
+            float distance = sqrtf(dx * dx + dy * dy);
+
+            if (distance > cd->speed) // Only move if distance is greater than speed
             {
-                targetFormationPos = calculate_drone_position(droneIndex, swarm_get_size(pSwarm));
+                // Normalize direction vector and scale by speed
+                cd->pos.x += (dx / distance) * cd->speed;
+                cd->pos.y += (dy / distance) * cd->speed;
             }
             else
             {
-                targetFormationPos = calculate_drone_position_grid(droneIndex, swarm_get_size(pSwarm));
+                // Snap to target if within one step of it
+                cd->pos.x = targetFormationPos.x;
+                cd->pos.y = targetFormationPos.y;
             }
-
-            targetFormationPos.x += target.x;
-            targetFormationPos.y += target.y;
-
-            if (cd->pos.x != targetFormationPos.x || cd->pos.y != targetFormationPos.y) // Check if not at target
-            {
-                // Calculate direction vector
-                float dx = targetFormationPos.x - cd->pos.x;
-                float dy = targetFormationPos.y - cd->pos.y;
-
-                // Calculate distance to target
-                float distance = sqrtf(dx * dx + dy * dy);
-
-                if (distance > cd->speed) // Only move if distance is greater than speed
-                {
-                    // Normalize direction vector and scale by speed
-                    cd->pos.x += (dx / distance) * cd->speed;
-                    cd->pos.y += (dy / distance) * cd->speed;
-                }
-            }
-
-            droneIndex++;
-            head = head->next;
         }
+
+        droneIndex++;
+        head = head->next;
     }
 }
+
 
 void swarm_set_formation(Swarm* pSwarm, SwarmForm pForm)
 {
@@ -175,7 +236,7 @@ void swarm_drone_push(Swarm* pSwarm)
 
 void swarm_drone_pop(Swarm* pSwarm)
 {
-
+    // TODO: implement removing drones from list
 }
 
 Vector2 calculate_drone_position(int pIndex, int pTotalDrones)
@@ -239,10 +300,14 @@ void app_run()
     while (!WindowShouldClose())
     {
         // UPDATE
-       if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+       if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT))
        {
             swarm_set_target(app->swarm, GetMousePosition());
        } 
+       if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+       {
+            drone_select(app->swarm);
+       }
 
        if (IsKeyPressed(KEY_Q))
        {
@@ -276,6 +341,8 @@ void app_run()
             DrawText(TextFormat("Swarm target position: [%.2f, %.2f]", app->swarm->target.x, app->swarm->target.y), 10, 40, 20, LIGHTGRAY);
             DrawText(TextFormat("Swarm formation: [%s]", app->swarm->form == eCircular ? "Circular" : "Grid"), 10, 80, 20, LIGHTGRAY);
             DrawText(TextFormat("Swarm size: [%i]", swarm_get_size(app->swarm)), 10, 120, 20, LIGHTGRAY);
+
+            drone_info_box(app->swarm);
 
         EndDrawing();
 
