@@ -16,18 +16,19 @@ Drone* drone_create(Vector2 pPosition)
     tmp->size.y = DRONE_SIZE;
     tmp->pos.x = pPosition.x;
     tmp->pos.y = pPosition.y;
+    tmp->next = NULL;
 
     return tmp;
 }
 
 void drone_select(Swarm* pSwarm)
 {
-    Swarm* head = pSwarm;
+    Drone* head = pSwarm->drone;
     Vector2 mousePos = GetMousePosition();
 
     while (head != NULL)
     {
-        Drone* cd = head->drone;
+        Drone* cd = head; // TODO: No need to do usless copy
 
         if (cd->pos.x < mousePos.x && cd->pos.x + cd->size.x > mousePos.x && 
             cd->pos.y < mousePos.y && cd->pos.y + cd->size.y > mousePos.y)
@@ -45,11 +46,11 @@ void drone_select(Swarm* pSwarm)
 
 void drone_info_box(Swarm* pSwarm)
 {
-    Swarm* head = pSwarm;
+    Drone* head = pSwarm->drone;
 
     while (head != NULL)
     {
-        Drone* cd = head->drone;
+        Drone* cd = head;
 
         if (cd->selected)
         {
@@ -65,50 +66,47 @@ void drone_info_box(Swarm* pSwarm)
 
 Swarm* swarm_create(int pSize)
 {
-    Swarm* head = NULL;
-    Swarm* current = NULL;
+    Swarm* swarm = malloc(sizeof(Swarm));
+    Drone* head = NULL;
     
+    swarm->drone = NULL;
+    swarm->swarmSize = pSize;
+
     for (int i=0; i<pSize; i++) {
-        Swarm* new_node = malloc(sizeof(Swarm));
+        Drone* newDrone = drone_create(calculate_drone_position_grid(i, pSize));
+        newDrone->next = NULL;
 
-        if (new_node == NULL)
+        if (swarm->drone == NULL) 
         {
-            fprintf(stderr, "[MEMORY] - Failed to allocate memory for Swarm node.\n");
-            exit(1);
+            swarm->drone = newDrone;
+        }
+        else
+        {
+            head->next = newDrone;
         }
 
-        new_node->drone = drone_create(calculate_drone_position_grid(i, pSize));
-        new_node->next = NULL;
-
-        if (head == NULL)
-        {
-            head = new_node;
-            current = head;
-        } 
-        else 
-        {
-            current->next = new_node;
-            current = new_node;
-        }
+        head = newDrone;
     }
 
-    head->swarmSize = pSize;
+    return swarm;
+}
 
-    return head;
+void drone_free(Drone* pDrone)
+{
+    Drone* head = pDrone;
+    Drone* tmp;
+
+    while (head != NULL)
+    {
+        tmp = head->next;
+        free(head);
+        head = tmp;
+    }
 }
 
 void swarm_free(Swarm* head)
 {
-    Swarm* current = head;
-
-    while (current != NULL)
-    {
-        Swarm* next = current->next;
-        free(current->drone);
-        free(current);
-
-        current = next;
-    }
+    drone_free(head->drone);
 }
 
 void swarm_set_target(Swarm* pSwarm, Vector2 pTarget)
@@ -132,13 +130,13 @@ void swarm_update_drone_pos(Swarm* pSwarm)
         return;
     }
 
-    Swarm* head = pSwarm;
+    Drone* head = pSwarm->drone;
     Vector2 target = pSwarm->target; // Center of the formation
     int droneIndex = 0;
 
     while (head != NULL)
     {
-        Drone* cd = head->drone; // Current drone
+        Drone* cd = head; // Current drone
 
         if (cd == NULL)
         {
@@ -161,8 +159,8 @@ void swarm_update_drone_pos(Swarm* pSwarm)
         }
 
         // Offset formation position to align with the swarm's target center
-        targetFormationPos.x += target.x - SCREEN_W_C;
-        targetFormationPos.y += target.y - SCREEN_H_C;
+        targetFormationPos.x += target.x - GetRenderWidth() / 2;
+        targetFormationPos.y += target.y - GetRenderHeight() / 2;
 
         // Check if the drone is not yet at its target position
         if (fabs(cd->pos.x - targetFormationPos.x) > 0.01f || 
@@ -207,21 +205,13 @@ int swarm_get_size(Swarm* pSwarm)
 
 void swarm_drone_push(Swarm* pSwarm)
 {
-    Swarm* head = pSwarm;
-    Swarm* current = NULL;
+    Drone* head = pSwarm->drone;
 
     while (head != NULL)
     {
         if (head->next == NULL)
         {
-            current = malloc(sizeof(Swarm));
-
-            if (current == NULL)
-            {
-                fprintf(stderr, "[SWARM] - Failed to push new drone.\n");
-            }
-
-            current->drone = drone_create((Vector2){SCREEN_W_C, SCREEN_H_C}); 
+            Drone* current = drone_create((Vector2){GetRenderWidth() / 2.0, GetRenderHeight() / 2.0}); 
             current->next = NULL;
 
             head->next = current;
@@ -239,6 +229,17 @@ void swarm_drone_pop(Swarm* pSwarm)
     // TODO: implement removing drones from list
 }
 
+void drone_draw(Swarm* pSwarm)
+{
+    Drone* head = pSwarm->drone;
+    while(head != NULL) 
+    {
+        DrawRectangleV(head->pos, head->size, MAROON);
+        head = head->next;
+    }
+        
+}
+
 Vector2 calculate_drone_position(int pIndex, int pTotalDrones)
 {
     // Calculate the angle for this drone
@@ -246,8 +247,8 @@ Vector2 calculate_drone_position(int pIndex, int pTotalDrones)
 
     // Calculate the x and y coordinates based on the angle
     Vector2 pos;
-    pos.x = SCREEN_W_C + (float)(DRONE_RADIUS * cos(angle));
-    pos.y = SCREEN_H_C + (float)(DRONE_RADIUS * sin(angle));
+    pos.x = GetRenderWidth() / 2  + (float)(DRONE_RADIUS * cos(angle));
+    pos.y = GetRenderHeight() / 2 + (float)(DRONE_RADIUS * sin(angle));
 
     return pos;
 }
@@ -257,22 +258,27 @@ Vector2 calculate_drone_position_grid(int pIndex, int pTotalDrones)
     int cols = (int)ceil(sqrt(pTotalDrones));
     int rows = (pTotalDrones + cols - 1) / cols;
 
-    int cell_w = SCREEN_W / DRONE_POS_OFFSET; //(cols + 1);
-    int cell_h = SCREEN_H / DRONE_POS_OFFSET; //(rows + 1);
+    int cell_w = GetRenderWidth() / DRONE_POS_OFFSET; //(cols + 1);
+    int cell_h = GetRenderHeight() / DRONE_POS_OFFSET; //(rows + 1);
 
     int row = pIndex / cols;
     int col = pIndex % cols;
 
     Vector2 pos;
-    pos.x = (float)SCREEN_W_C - (cols / 2) * cell_w + col * cell_w;
-    pos.y = (float)SCREEN_H_C - (rows / 2) * cell_h + row * cell_h;
+    pos.x = (float)GetRenderWidth() / 2 - (cols / 2) * cell_w + col * cell_w;
+    pos.y = (float)GetRenderHeight() / 2 - (rows / 2) * cell_h + row * cell_h;
 
     return pos;
 }
 
+Vector2 calculate_drone_position_flock(int pIndex, int pTotalDrones)
+{
+
+}
+
 int app_init()
 {
-    InitWindow(SCREEN_W, SCREEN_H, "Sandbox");
+    InitWindow(800, 600, "Sandbox");
 
     SetWindowState(FLAG_WINDOW_RESIZABLE);
 
@@ -287,10 +293,9 @@ int app_init()
         return 0;
     }
 
-    app->swarm = swarm_create(4);
-    app->iter = app->swarm;
+    app->swarm = swarm_create(8);
 
-    swarm_set_target(app->swarm, (Vector2){SCREEN_W_C, SCREEN_H_C});
+    swarm_set_target(app->swarm, (Vector2){GetRenderWidth() / 2, GetRenderHeight() / 2});
 
     return 1;
 }
@@ -317,6 +322,10 @@ void app_run()
        {
             swarm_set_formation(app->swarm, eGrid);
        }
+       if (IsKeyPressed(KEY_E))
+       {
+            swarm_set_formation(app->swarm, eFlock);
+       }
        if (IsKeyPressed(KEY_A))
        {
             swarm_drone_push(app->swarm);
@@ -329,12 +338,8 @@ void app_run()
 
             ClearBackground(DARKGRAY);
 
-            while(app->iter != NULL) 
-            {
-                DrawRectangleV(app->iter->drone->pos, app->iter->drone->size, MAROON);
-                app->iter = app->iter->next;
-            }
-        
+            drone_draw(app->swarm);
+
             DrawFPS(10, 10);
 
             //DrawText("Drone Swarm", 190, 200, 20, LIGHTGRAY);
@@ -345,16 +350,14 @@ void app_run()
             drone_info_box(app->swarm);
 
         EndDrawing();
-
-        app->iter = app->swarm;
     }
 }
 
 void app_close()
 {
 
-    swarm_free(app->iter);
     swarm_free(app->swarm);
+    free(app->swarm);
 
     free(app);
 

@@ -5,16 +5,15 @@
 
 #include "raylib.h"
 
-#define SCREEN_W 800
-#define SCREEN_H 600
-
-#define SCREEN_W_C SCREEN_W / 2
-#define SCREEN_H_C SCREEN_H / 2
-
 #define DRONE_SIZE 16
 #define DRONE_POS_OFFSET 16
 #define DRONE_RADIUS 64
 #define DRONE_SPEED 1
+
+#define SEPARATION_WEIGHT 1.5f
+#define ALIGNMENT_WEIGHT 1.0f
+#define COHESION_WEIGHT 1.0f
+#define PERCEPTION_RADIUS 50.0f
 
 typedef struct Drone {
     int id;
@@ -23,20 +22,23 @@ typedef struct Drone {
 
     Vector2 size;
     Vector2 pos;
+    Vector2 velocity;
 
     int selected;
+
+    struct Drone* next;
 } Drone;
 
 typedef enum SwarmForm {
     eCircular,
-    eGrid
+    eGrid,
+    eFlock,
 } SwarmForm;
 
 
 // move drone linked list outside from Swarm struct
 typedef struct Swarm {
     Drone* drone;
-    struct Swarm* next;
 
     int swarmSize;
 
@@ -46,8 +48,6 @@ typedef struct Swarm {
 
 typedef struct App {
     Swarm* swarm;
-    Swarm* iter;
-
 
 } App;
 
@@ -68,10 +68,13 @@ void    swarm_drone_pop(Swarm* pSwarm); // remove last drone from tail
 Drone*  drone_create(Vector2 pPosition); // pX, pY starting position. Function adds offset
 void    drone_info_box(Swarm* pSwarm); // display selected drone info
 void    drone_select(Swarm* pSwarm); // mark drone as selected
+void    drone_free(Swarm* pSwarm);
+void    drone_draw(Swarm* pSwarm);
 
 // utils
 Vector2 calculate_drone_position(int pIndex, int pTotalDrones); // circle center
 Vector2 calculate_drone_position_grid(int pIndex, int pTotalDrones); // grid center 
+Vector2 calculate_drone_position_flock(int pIndex, int pTotalDrones); // calculate flock
 
 
 int app_init();
