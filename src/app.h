@@ -19,6 +19,7 @@ typedef struct Drone {
     int id;
 
     float speed;
+    float scale;
 
     Vector2 size;
     Vector2 pos;
@@ -28,6 +29,12 @@ typedef struct Drone {
 
     struct Drone* next;
 } Drone;
+
+typedef struct {
+    Drone** drones;
+    int size;
+    int capacity;
+} Drone_a;
 
 typedef enum SwarmForm {
     eCircular,
@@ -39,8 +46,11 @@ typedef enum SwarmForm {
 // move drone linked list outside from Swarm struct
 typedef struct Swarm {
     Drone* drone;
+    Drone_a* drones;
 
     int swarmSize;
+
+    float droneScale;
 
     Vector2 target;
     SwarmForm form : eGrid;
@@ -70,6 +80,10 @@ void    drone_info_box(Swarm* pSwarm); // display selected drone info
 void    drone_select(Swarm* pSwarm); // mark drone as selected
 void    drone_free(Swarm* pSwarm);
 void    drone_draw(Swarm* pSwarm);
+
+Drone_a*    drone_array_create(int pCapacity);
+void        drone_array_add(Drone_a* pArray, Drone* pDrone);
+void        drone_array_free(Drone_a* pArray);
 
 // utils
 Vector2 calculate_drone_position(int pIndex, int pTotalDrones); // circle center
