@@ -1,29 +1,27 @@
-cmake_minimum_required(VERSION 3.11) # FetchContent is available in 3.11+
+cmake_minimum_required(VERSION 3.11)
 project(DroneSwarms)
 
 # Generate compile_commands.json
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Dependencies
-set(RAYLIB_VERSION 5.5)
-find_package(raylib ${RAYLIB_VERSION} QUIET) # QUIET or REQUIRED
-if (NOT raylib_FOUND) # If there's none, fetch and build raylib
+set(SDL_VERSION 2.28.0) # Change this to the desired SDL2 version
+find_package(SDL2 ${SDL_VERSION} QUIET) # QUIET or REQUIRED
+if (NOT SDL2_FOUND) # If SDL2 is not found, fetch and build it
   include(FetchContent)
   FetchContent_Declare(
-    raylib
-    DOWNLOAD_EXTRACT_TIMESTAMP OFF
-    URL https://github.com/raysan5/raylib/archive/refs/tags/${RAYLIB_VERSION}.tar.gz
+    SDL2
+    URL https://github.com/libsdl-org/SDL/releases/download/release-${SDL_VERSION}/SDL2-${SDL_VERSION}.tar.gz
   )
-  FetchContent_GetProperties(raylib)
-  if (NOT raylib_POPULATED) # Have we downloaded raylib yet?
+  FetchContent_GetProperties(SDL2)
+  if (NOT SDL2_POPULATED) # Have we downloaded SDL2 yet?
     set(FETCHCONTENT_QUIET NO)
-    FetchContent_MakeAvailable(raylib)
-    set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE) # don't build the supplied examples
+    FetchContent_MakeAvailable(SDL2)
   endif()
 endif()
 
 # Project
-include_directories(src) #internal src file
+include_directories(src) # internal src file
 
 file(GLOB SRC_FILES src/*.c)
 
@@ -31,5 +29,5 @@ set(SRC main.c ${SRC_FILES})
 
 add_executable(${PROJECT_NAME} ${SRC})
 
-#set(raylib_VERBOSE 1)
-target_link_libraries(${PROJECT_NAME} raylib)
+# Link SDL2
+target_link_libraries(${PROJECT_NAME} SDL2::SDL2 SDL2::SDL2main)
