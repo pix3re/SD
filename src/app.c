@@ -1,5 +1,6 @@
 #include "app.h"
 
+/*
 Drone_a* drone_array_create(int pCapacity)
 {
     if (pCapacity <= 0) pCapacity = 10;
@@ -96,10 +97,10 @@ void drone_info_box(Swarm* pSwarm)
 
         if (cd->selected)
         {
-            DrawRectangleV((Vector2){10, 140}, (Vector2){200, 60}, GRAY);
-            DrawText(TextFormat("Drone id: [%i]", cd->id), 15, 150, 10, LIGHTGRAY);
-            DrawText(TextFormat("Drone position: [%.2f, %.2f]", cd->pos.x, cd->pos.y), 15, 160, 10, LIGHTGRAY);
-            DrawText(TextFormat("Drone speed: [%i]", cd->speed), 15, 170, 10, LIGHTGRAY);
+            //DrawRectangleV((Vector2){10, 140}, (Vector2){200, 60}, GRAY);
+            //DrawText(TextFormat("Drone id: [%i]", cd->id), 15, 150, 10, LIGHTGRAY);
+            //DrawText(TextFormat("Drone position: [%.2f, %.2f]", cd->pos.x, cd->pos.y), 15, 160, 10, LIGHTGRAY);
+            //DrawText(TextFormat("Drone speed: [%i]", cd->speed), 15, 170, 10, LIGHTGRAY);
         }
     }
 }
@@ -249,7 +250,7 @@ void drone_draw(Swarm* pSwarm)
         dr->size.x *= pSwarm->droneScale;
         dr->size.y *= pSwarm->droneScale;
 
-        DrawRectangleV(dr->pos, dr->size, MAROON);
+        //DrawRectangleV(dr->pos, dr->size, MAROON);
     }
         
 }
@@ -289,35 +290,50 @@ Vector2 calculate_drone_position_flock(int pIndex, int pTotalDrones)
 {
 
 }
+*/
 
-int app_init()
+int app_init(App_t* app)
 {
-    InitWindow(800, 600, "Sandbox");
-
-    SetWindowState(FLAG_WINDOW_RESIZABLE);
-
-    SetTargetFPS(120);
-
-    app = malloc(sizeof(App));
-
-    if (app == NULL)
+    if (SDL_Init(SDL_INIT_EVERYTHING) < 0)
     {
-        fprintf(stderr, "[MEMORY] - Failed to allocate memory for App.\n");
-        
-        return 0;
+        fprintf(stderr, "Failed to init SDL.\n%s", SDL_GetError());
+        exit(1);
     }
 
-    app->swarm = swarm_create(8);
+    app->win = SDL_CreateWindow("Sandbox", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 800, 600, SDL_WINDOW_RESIZABLE);
 
-    swarm_set_target(app->swarm, (Vector2){GetRenderWidth() / 2, GetRenderHeight() / 2});
+    if (!app->win)
+    {
+        fprintf(stderr, "Failed to create window.\n%s", SDL_GetError());
+        exit(1);
+    }
+
+    app->ren = SDL_CreateRenderer(app->win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+
+    if (!app->ren)
+    {
+        fprintf(stderr, "Failed to create renderer.\n%s", SDL_GetError());
+        exit(1);
+    }
+
+    //app->swarm = swarm_create(8);
+    
+    //swarm_set_target(app->swarm, (Vector2){800 / 2, 600 / 2});
+
+    app->running = 1;
 
     return 1;
 }
 
-void app_run()
+void app_run(App_t* app)
 {
-    while (!WindowShouldClose())
+    SDL_Event e;
+
+    SDL_Rect rect = {0, 0, 20, 20};
+
+    while (app->running)
     {
+        /*
         // UPDATE
        if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT))
        {
@@ -358,8 +374,10 @@ void app_run()
        }
 
        swarm_update_drone_pos(app->swarm);
+        */
 
         // DRAW
+        /*
         BeginDrawing();
 
             ClearBackground(DARKGRAY);
@@ -376,17 +394,37 @@ void app_run()
             drone_info_box(app->swarm);
 
         EndDrawing();
+        */
+
+       while(SDL_PollEvent(&e) != 0)
+       {
+            if(e.type == SDL_QUIT)
+            {
+                app->running = 0;
+            } 
+       }
+
+        SDL_RenderClear(app->ren);
+
+        SDL_SetRenderDrawColor(app->ren, 255, 255, 255, 255);
+        SDL_RenderDrawRect(app->ren, &rect);
+
+        SDL_SetRenderDrawColor(app->ren, 0, 0, 0, 0);
+
+        SDL_RenderPresent(app->ren);
     }
 }
 
-void app_close()
+void app_close(App_t* app)
 {
-
-    drone_array_free(app->swarm->drones);
-    swarm_free(app->swarm);
+    //drone_array_free(app->swarm->drones);
+    //swarm_free(app->swarm);
     free(app->swarm);
+
+    SDL_DestroyRenderer(app->ren);
+    SDL_DestroyWindow(app->win);
 
     free(app);
 
-    CloseWindow();
+    SDL_Quit();
 }

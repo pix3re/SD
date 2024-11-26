@@ -3,7 +3,9 @@
 #include <stdlib.h>
 #include <math.h>
 
-#include "raylib.h"
+#include "SDL.h"
+
+#include "vector.h"
 
 #define DRONE_SIZE 16
 #define DRONE_POS_OFFSET 16
@@ -57,11 +59,13 @@ typedef struct Swarm {
 } Swarm;
 
 typedef struct App {
-    Swarm* swarm;
+    SDL_Window*     win;
+    SDL_Renderer*   ren;
 
-} App;
+    Swarm*          swarm;
 
-App* app;
+    int             running;
+} App_t;
 
 Swarm*  swarm_create(int pSize); // create pSize swarm
 void    swarm_free(Swarm* head); // cleanup linked list
@@ -91,6 +95,6 @@ Vector2 calculate_drone_position_grid(int pIndex, int pTotalDrones); // grid cen
 Vector2 calculate_drone_position_flock(int pIndex, int pTotalDrones); // calculate flock
 
 
-int app_init();
-void app_run();
-void app_close();
+int app_init(App_t* app);
+void app_run(App_t* app);
+void app_close(App_t* app);

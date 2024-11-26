@@ -2,12 +2,14 @@
 
 int main(void)
 {
-    if (app_init())
+    App_t app;
+
+    if (app_init(&app))
     {
-        app_run();
+        app_run(&app);
     }
 
-    app_close();
+    app_close(&app);
 
     return 0;
 }
