@@ -17,6 +17,8 @@
 #define COHESION_WEIGHT 1.0f
 #define PERCEPTION_RADIUS 50.0f
 
+#define PI 3.14
+
 typedef struct Drone {
     int id;
 
@@ -67,31 +69,26 @@ typedef struct App {
     int             running;
 } App_t;
 
-Swarm*  swarm_create(int pSize); // create pSize swarm
+Swarm*  swarm_create(SDL_Renderer* pRen, int pSize); // create pSize swarm
 void    swarm_free(Swarm* head); // cleanup linked list
 
 void    swarm_set_target(Swarm* pSwarm, Vector2 pTarget);
-void    swarm_update_drone_pos(Swarm* pSwarm); // updates drone position to swarm target
+void    swarm_update_drone_pos(SDL_Renderer* pRen,Swarm* pSwarm); // updates drone position to swarm target
 void    swarm_set_formation(Swarm* pSwarm, SwarmForm pForm);
-
-int     swarm_get_size(Swarm* pSwarm); // total count of drones
-
-void    swarm_drone_push(Swarm* pSwarm); // add drone to the tail
-void    swarm_drone_pop(Swarm* pSwarm); // remove last drone from tail
 
 Drone*  drone_create(Vector2 pPosition); // pX, pY starting position. Function adds offset
 void    drone_info_box(Swarm* pSwarm); // display selected drone info
 void    drone_select(Swarm* pSwarm); // mark drone as selected
 void    drone_free(Swarm* pSwarm);
-void    drone_draw(Swarm* pSwarm);
+void    drone_draw(SDL_Renderer* pRen, Swarm* pSwarm);
 
 Drone_a*    drone_array_create(int pCapacity);
 void        drone_array_add(Drone_a* pArray, Drone* pDrone);
 void        drone_array_free(Drone_a* pArray);
 
 // utils
-Vector2 calculate_drone_position(int pIndex, int pTotalDrones); // circle center
-Vector2 calculate_drone_position_grid(int pIndex, int pTotalDrones); // grid center 
+Vector2 calculate_drone_position(int pIndex, int pTotalDrones, int pRenW, int pRenH); // circle center
+Vector2 calculate_drone_position_grid(int pIndex, int pTotalDrones, int pRenW, int pRenH); // grid center 
 Vector2 calculate_drone_position_flock(int pIndex, int pTotalDrones); // calculate flock
 
 

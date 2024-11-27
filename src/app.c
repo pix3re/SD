@@ -1,6 +1,6 @@
 #include "app.h"
 
-/*
+
 Drone_a* drone_array_create(int pCapacity)
 {
     if (pCapacity <= 0) pCapacity = 10;
@@ -67,7 +67,7 @@ Drone* drone_create(Vector2 pPosition)
 
     return tmp;
 }
-
+/*
 void drone_select(Swarm* pSwarm)
 {
     Vector2 mousePos = GetMousePosition();
@@ -104,11 +104,10 @@ void drone_info_box(Swarm* pSwarm)
         }
     }
 }
-
-Swarm* swarm_create(int pSize)
+*/
+Swarm* swarm_create(SDL_Renderer* pRen, int pSize)
 {
     Swarm* swarm = malloc(sizeof(Swarm));
-    Drone* head = NULL;
     
     swarm->drone = NULL;
     swarm->swarmSize = pSize;
@@ -116,8 +115,12 @@ Swarm* swarm_create(int pSize)
 
     Drone_a* drArr = drone_array_create(pSize);
 
+    int renW =0, renH =0;
+
+    SDL_GetRendererOutputSize(pRen, &renW, &renH);
+
     for (int i=0; i<pSize; i++) {
-        Drone* newDrone = drone_create(calculate_drone_position_grid(i, pSize));
+        Drone* newDrone = drone_create(calculate_drone_position_grid(i, pSize, renW, renH));
 
         drone_array_add(drArr, newDrone);
     }
@@ -159,7 +162,7 @@ void swarm_set_target(Swarm* pSwarm, Vector2 pTarget)
     }        
 }
 
-void swarm_update_drone_pos(Swarm* pSwarm)
+void swarm_update_drone_pos(SDL_Renderer* pRen, Swarm* pSwarm)
 {
     if (pSwarm == NULL)
     {
@@ -170,6 +173,11 @@ void swarm_update_drone_pos(Swarm* pSwarm)
     Drone_a* drones = pSwarm->drones;
     Vector2 target = pSwarm->target; // Center of the formation
 
+    int renW = 0;
+    int renH = 0;
+
+    SDL_GetRendererOutputSize(pRen, &renW, &renH);
+
     for (int i=0; i<drones->size; i++)
     {
         Drone* cd = drones->drones[i]; // Current drone
@@ -179,16 +187,17 @@ void swarm_update_drone_pos(Swarm* pSwarm)
 
         if (pSwarm->form == eCircular)
         {
-            targetFormationPos = calculate_drone_position(i, drones->size);
+            targetFormationPos = calculate_drone_position(i, drones->size, renW, renH);
         }
         else
         {
-            targetFormationPos = calculate_drone_position_grid(i, drones->size);
+            targetFormationPos = calculate_drone_position_grid(i, drones->size, renW, renH);
         }
 
         // Offset formation position to align with the swarm's target center
-        targetFormationPos.x += target.x - GetRenderWidth() / 2;
-        targetFormationPos.y += target.y - GetRenderHeight() / 2;
+
+        targetFormationPos.x += target.x - renW / 2;
+        targetFormationPos.y += target.y - renH / 2;
 
         // Check if the drone is not yet at its target position
         if (fabs(cd->pos.x - targetFormationPos.x) > 0.01f || 
@@ -223,26 +232,12 @@ void swarm_set_formation(Swarm* pSwarm, SwarmForm pForm)
     pSwarm->form = pForm;
 }
 
-int swarm_get_size(Swarm* pSwarm)
-{
-    return pSwarm->swarmSize;
-}
-
-void swarm_drone_push(Swarm* pSwarm)
-{
-    Drone* current = drone_create((Vector2){GetRenderWidth() / 2.0, GetRenderHeight() / 2.0}); 
-
-    drone_array_add(pSwarm->drones, current);
-}
-
-void swarm_drone_pop(Swarm* pSwarm)
-{
-    // TODO: implement removing drones from list
-}
-
-void drone_draw(Swarm* pSwarm)
+void drone_draw(SDL_Renderer* pRen, Swarm* pSwarm)
 {
     Drone_a* drones = pSwarm->drones;
+    SDL_Rect droRect;
+
+    SDL_SetRenderDrawColor(pRen, 255, 255, 255, 255);
 
     for(int i=0; i<drones->size; i++)
     {
@@ -250,38 +245,44 @@ void drone_draw(Swarm* pSwarm)
         dr->size.x *= pSwarm->droneScale;
         dr->size.y *= pSwarm->droneScale;
 
-        //DrawRectangleV(dr->pos, dr->size, MAROON);
+        droRect.w = dr->size.x;
+        droRect.h = dr->size.y;
+        droRect.x = dr->pos.x;
+        droRect.y = dr->pos.y;
+
+        SDL_RenderDrawRect(pRen, &droRect);
     }
         
+    SDL_SetRenderDrawColor(pRen, 0, 0, 0, 0);
 }
 
-Vector2 calculate_drone_position(int pIndex, int pTotalDrones)
+Vector2 calculate_drone_position(int pIndex, int pTotalDrones, int pRenW, int pRenH)
 {
     // Calculate the angle for this drone
     float angle = (2 * PI / pTotalDrones) * pIndex;
 
     // Calculate the x and y coordinates based on the angle
     Vector2 pos;
-    pos.x = GetRenderWidth() / 2  + (float)(DRONE_RADIUS * cos(angle));
-    pos.y = GetRenderHeight() / 2 + (float)(DRONE_RADIUS * sin(angle));
+    pos.x = pRenW / 2  + (float)(DRONE_RADIUS * cos(angle));
+    pos.y = pRenH / 2 + (float)(DRONE_RADIUS * sin(angle));
 
     return pos;
 }
 
-Vector2 calculate_drone_position_grid(int pIndex, int pTotalDrones)
+Vector2 calculate_drone_position_grid(int pIndex, int pTotalDrones, int pRenW, int pRenH)
 {
     int cols = (int)ceil(sqrt(pTotalDrones));
     int rows = (pTotalDrones + cols - 1) / cols;
 
-    int cell_w = GetRenderWidth() / DRONE_POS_OFFSET; //(cols + 1);
-    int cell_h = GetRenderHeight() / DRONE_POS_OFFSET; //(rows + 1);
+    int cell_w = pRenW / DRONE_POS_OFFSET; //(cols + 1);
+    int cell_h = pRenH / DRONE_POS_OFFSET; //(rows + 1);
 
     int row = pIndex / cols;
     int col = pIndex % cols;
 
     Vector2 pos;
-    pos.x = (float)GetRenderWidth() / 2 - (cols / 2) * cell_w + col * cell_w;
-    pos.y = (float)GetRenderHeight() / 2 - (rows / 2) * cell_h + row * cell_h;
+    pos.x = (float)pRenW / 2 - (cols / 2) * cell_w + col * cell_w;
+    pos.y = (float)pRenH / 2 - (rows / 2) * cell_h + row * cell_h;
 
     return pos;
 }
@@ -290,7 +291,6 @@ Vector2 calculate_drone_position_flock(int pIndex, int pTotalDrones)
 {
 
 }
-*/
 
 int app_init(App_t* app)
 {
@@ -316,9 +316,9 @@ int app_init(App_t* app)
         exit(1);
     }
 
-    //app->swarm = swarm_create(8);
+    app->swarm = swarm_create(app->ren, 8);
     
-    //swarm_set_target(app->swarm, (Vector2){800 / 2, 600 / 2});
+    swarm_set_target(app->swarm, (Vector2){800 / 2, 600 / 2});
 
     app->running = 1;
 
@@ -404,12 +404,11 @@ void app_run(App_t* app)
             } 
        }
 
+       swarm_update_drone_pos(app->ren, app->swarm);
+
         SDL_RenderClear(app->ren);
 
-        SDL_SetRenderDrawColor(app->ren, 255, 255, 255, 255);
-        SDL_RenderDrawRect(app->ren, &rect);
-
-        SDL_SetRenderDrawColor(app->ren, 0, 0, 0, 0);
+        drone_draw(app->ren, app->swarm);
 
         SDL_RenderPresent(app->ren);
     }
