@@ -5,11 +5,6 @@ Vector2 calculate_separation(Drone* pCurrDrone, Swarm* pSwarm, float pRadius)
    Vector2 steer = {0, 0};
    int count = 0;
 
-   for(Drone* other = pSwarm->drone; other != NULL; other = other->next)
-   {
-
-   } 
-
    return steer;
 }
 

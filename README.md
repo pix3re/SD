@@ -1,6 +1,6 @@
 # Project for Drone Swarms
 
-* Project runs with raylib for visuals
+* Project runs with SDL for visuals
 
 ## How to compile
 
@@ -16,3 +16,5 @@
 ## How to run project
 
 - navigate executibale and run
+
+- (if fails, copy SDL.dll into executable destination)
